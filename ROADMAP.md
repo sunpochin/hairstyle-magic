@@ -11,7 +11,7 @@ Hairstyle Magic evolves in three practical phases. Everything marked **Open** is
 - [x] D1 migration schema for daily quota & cache guardrails
 - [x] CI workflow, Vitest suite, ESLint strict no-`as` rule, and contributor guides
 - [x] Integrate `@mediapipe/tasks-vision` `FaceLandmarker` for auto face-shape detection & pose hints (`#1`)
-- [ ] **Open**: Integrate `ImageSegmenter` (`selfie_multiclass_256x256.tflite`) for zero-cost live hair color tinting
+- [x] Integrate `ImageSegmenter` (`selfie_multiclass_256x256.tflite`) for zero-cost live hair color tinting (`#2`)
 - [ ] **Open**: Expand catalog with East Asian women's & curly/coily hairstyles
 
 ## Phase 2 — Anti-Cheat Verification & Community Providers
