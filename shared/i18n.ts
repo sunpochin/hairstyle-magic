@@ -57,6 +57,46 @@ export const UI_COPY = {
     en: 'Detected face shape',
     'zh-TW': '偵測結果',
   },
+  tintPanelTitle: {
+    en: 'Live hair color tint ($0, local)',
+    'zh-TW': '即時染髮色預覽（0 元・本地運算）',
+  },
+  tintPanelHint: {
+    en: 'Uses MediaPipe hair segmentation in your browser to test natural shades without any API call.',
+    'zh-TW': '使用瀏覽器內建 MediaPipe 髮絲遮罩即時試色，完全不花費任何 API 額度。',
+  },
+  tintReset: {
+    en: 'Reset color',
+    'zh-TW': '還原原髮色',
+  },
+  tintSampleHint: {
+    en: 'Upload a real photo above to test live local hair color tinting.',
+    'zh-TW': '請先在上方上傳真人照片，即可免費試染髮色。',
+  },
+  tintSegmenting: {
+    en: 'Segmenting hair mask locally…',
+    'zh-TW': '正在本地偵測髮絲區域…',
+  },
+  tintNoHair: {
+    en: 'Could not isolate a clear hair region in this photo.',
+    'zh-TW': '此照片無法清楚辨識髮絲區域，請換一張光線均勻的正面照。',
+  },
+  tintUnavailable: {
+    en: 'Browser hair segmentation is unavailable offline or without WebGL/WASM.',
+    'zh-TW': '目前瀏覽器無法載入視覺分割模型（離線或不支援 WebGL/WASM）。',
+  },
+  tintPreviewAlt: {
+    en: 'Local hair color tint preview',
+    'zh-TW': '本地染髮試色預覽',
+  },
+  tintIntensityLabel: {
+    en: 'Tint intensity',
+    'zh-TW': '染色顯色度',
+  },
+  tintLocalBadge: {
+    en: 'Rendered 100% on your device Canvas · $0 API cost',
+    'zh-TW': '100% 裝置端 Canvas 合成 · API 成本 0 元',
+  },
   step2Title: {
     en: '2. Tell the honest hair constraints',
     'zh-TW': '2. 誠實勾選你的髮質與整理習慣',

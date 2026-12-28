@@ -12,6 +12,7 @@ import type {
 } from '../shared/types';
 import { BeforeAfterSlider } from './components/BeforeAfterSlider';
 import { ConstraintForm } from './components/ConstraintForm';
+import { HairColorTintPanel } from './components/HairColorTintPanel';
 import { PhotoUploadCard } from './components/PhotoUploadCard';
 import { RecommendationCard } from './components/RecommendationCard';
 import { SalonCardModal } from './components/SalonCardModal';
@@ -205,6 +206,11 @@ export default function App() {
               setFaceDetectNotice(null);
             }}
             onDetectFace={() => void handleDetectFace()}
+          />
+          <HairColorTintPanel
+            photoDataUrl={photoDataUrl}
+            isSamplePhoto={isSamplePhoto}
+            locale={locale}
           />
         </section>
 
