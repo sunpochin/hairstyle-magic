@@ -18,6 +18,12 @@ import type {
   StylingState,
 } from '../shared/types';
 import { resolveHairProvider, type WorkerEnv } from './providers/registry';
+import {
+  buildPreviewCacheKey,
+  readCachedPreview,
+  verifyTurnstileToken,
+  writeCachedPreview,
+} from './security';
 
 const MAX_PHOTO_DATA_URL_LENGTH = 2_500_000;
 
@@ -64,18 +70,45 @@ app.post('/api/preview', async (c) => {
     return c.json({ error: `Unknown hairstyle id: ${request.hairstyleId}` }, 404);
   }
 
+  const clientIp = c.req.header('cf-connecting-ip') ?? 'local';
+  const turnstileToken =
+    request.turnstileToken ?? c.req.header('cf-turnstile-response') ?? undefined;
+  const turnstileCheck = await verifyTurnstileToken({
+    secretKey: c.env.TURNSTILE_SECRET_KEY,
+    token: turnstileToken,
+    remoteIp: c.req.header('cf-connecting-ip') ?? undefined,
+  });
+  if (!turnstileCheck.ok) {
+    return c.json({ error: turnstileCheck.error }, 403);
+  }
+
+  const provider = resolveHairProvider(c.env);
+  const cacheKey = await buildPreviewCacheKey(request, provider.name);
+  const cached = await readCachedPreview(c.env.DB, c.env.TEMP_PHOTOS, cacheKey).catch(() => null);
+  if (cached) {
+    const cachedBody: PreviewResponse = {
+      provider: cached.providerName,
+      isMock: provider.isMock,
+      imageDataUrl: cached.imageDataUrl,
+      hairstyleId: hairstyle.id,
+      resolution: request.resolution,
+      stylingState: request.stylingState,
+      salonCard: cached.salonCard,
+      identityCheckStatus: provider.isMock ? 'skipped_mock' : 'pending_client_check',
+      cacheHit: true,
+    };
+    return c.json(cachedBody);
+  }
+
   // Optional D1 per-IP daily quota check protects paid API budgets against spikes
   if (c.env.DB) {
     const limit = Number.parseInt(c.env.DAILY_FREE_PREVIEWS ?? '3', 10);
     const maxPerDay = Number.isFinite(limit) && limit > 0 ? limit : 3;
-    const clientIp = c.req.header('cf-connecting-ip') ?? 'local';
     const allowed = await consumeDailyQuota(c.env.DB, clientIp, maxPerDay);
     if (!allowed) {
       return c.json({ error: 'Daily preview limit reached. Please try again tomorrow.' }, 429);
     }
   }
-
-  const provider = resolveHairProvider(c.env);
 
   try {
     const result = await provider.generatePreview({
@@ -87,6 +120,14 @@ app.post('/api/preview', async (c) => {
       locale: request.locale,
     });
 
+    await writeCachedPreview(c.env.DB, c.env.TEMP_PHOTOS, {
+      cacheKey,
+      hairstyleId: hairstyle.id,
+      providerName: result.provider,
+      imageDataUrl: result.imageDataUrl,
+      salonCard: result.salonCard,
+    }).catch(() => false);
+
     const body: PreviewResponse = {
       provider: result.provider,
       isMock: result.isMock,
@@ -96,6 +137,7 @@ app.post('/api/preview', async (c) => {
       stylingState: request.stylingState,
       salonCard: result.salonCard,
       identityCheckStatus: result.identityCheckStatus,
+      cacheHit: false,
     };
     return c.json(body);
   } catch (err) {
@@ -234,6 +276,10 @@ function parsePreviewRequest(raw: unknown): PreviewRequest | null {
     resolution: isResolution(raw.resolution) ? raw.resolution : '0.5K',
     stylingState: isStylingState(raw.stylingState) ? raw.stylingState : 'everyday',
     locale: isLocale(raw.locale) ? raw.locale : 'en',
+    turnstileToken:
+      typeof raw.turnstileToken === 'string' && raw.turnstileToken.trim().length > 0
+        ? raw.turnstileToken.trim()
+        : undefined,
   };
 }
 

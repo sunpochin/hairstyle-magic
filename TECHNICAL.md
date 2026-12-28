@@ -14,7 +14,9 @@ Summary of core architectural choices and rejected alternatives for maintainers 
   - *Why*: Keeps Worker CPU time well below the 10 ms free-tier ceiling and reduces upload latency.
 - **Lazy Browser-Only MediaPipe `FaceLandmarker` & `ImageSegmenter`**:
   - *Why*: `@mediapipe/tasks-vision` is loaded dynamically via `import()` only on opt-in click or after real AI preview generation, keeping initial bundle size tiny and keeping face geometry ratios (`src/lib/faceGeometry.ts`), anti-cheat landmark drift checks (`src/lib/identityCheck.ts`), and pixel tint blending (`src/lib/hairTint.ts`) pure for fast Node unit tests. Zero biometric vectors are ever transmitted to the Worker. Mask results (`ImageSegmenterResult.close()`) are freed immediately after copying the `Float32Array` mask.
-- **D1 Over KV for Rate Limits**:
-  - *Why*: D1 free tier allows 100k writes/day vs. KV free tier's 1k writes/day.
+- **D1 Over KV for Rate Limits & Deduplication Cache**:
+  - *Why*: D1 free tier allows 100k writes/day vs. KV free tier's 1k writes/day. `worker/security.ts` stores only SHA-256 preview cache metadata and `SalonCard` JSON in D1 (`preview_cache`) while storing generated preview image payloads in R2 (`TEMP_PHOTOS`), keeping raw/generated images out of D1.
+- **Zero-Key Turnstile Verification (`worker/security.ts`)**:
+  - *Why*: When `TURNSTILE_SECRET_KEY` is bound, `/api/preview` verifies tokens against Cloudflare `siteverify` before touching quota or paid providers; when unset, local mock development and CI run with zero keys.
 - **Accessible Native Controls**:
   - *Why*: Before/After comparison uses a native `<input type="range">` overlay and the salon card uses native `<dialog>` for keyboard, touch, and screen-reader support out of the box.
