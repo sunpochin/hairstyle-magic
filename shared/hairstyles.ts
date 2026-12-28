@@ -1,4 +1,5 @@
-import type { HairstyleSpec } from './types';
+import type { HairConstraints, HairstyleSpec } from './types';
+import { REFERENCE_HAIRSTYLE_ID } from './types';
 
 /**
  * Starter catalog of hairstyles with bilingual copy, constraint metadata,
@@ -416,4 +417,62 @@ export const HAIRSTYLES: readonly HairstyleSpec[] = [
 
 export function getHairstyleById(id: string): HairstyleSpec | undefined {
   return HAIRSTYLES.find((style) => style.id === id);
+}
+
+/**
+ * Builds a synthetic HairstyleSpec when the user uploads a custom reference
+ * hairstyle photo ("Try this haircut on me") instead of picking a catalog preset.
+ */
+export function buildReferenceHairstyleSpec(constraints: HairConstraints): HairstyleSpec {
+  return {
+    id: REFERENCE_HAIRSTYLE_ID,
+    category: 'unisex',
+    tier: 'balanced',
+    name: {
+      en: 'Custom Reference Cut',
+      'zh-TW': '自訂參考圖髮型',
+    },
+    tagline: {
+      en: 'Transferred from your uploaded reference haircut photo.',
+      'zh-TW': '依據你上傳的參考髮型照片模擬轉換。',
+    },
+    bestFaceShapes: [constraints.faceShape],
+    avoidFaceShapes: [],
+    bestTextures: [constraints.texture],
+    bestDensities: [constraints.density],
+    bestCurls: [constraints.curl],
+    minDailyMinutes: constraints.dailyMinutes,
+    sideVolumeWarning: {
+      en: 'Your natural hair texture and density determine how closely this reference silhouette holds without daily styling.',
+      'zh-TW': '最終輪廓仍會受你本身的髮質粗細與髮量影響，建議一併拿原圖與側面給設計師確認可行性。',
+    },
+    promptTemplate:
+      'Transfer ONLY the haircut silhouette, length, bangs, layering, and volume from the reference haircut photo onto the subject.',
+    salon: {
+      sidesSpec: {
+        en: 'Show the uploaded reference photo to confirm ear-area taper and sideburn length.',
+        'zh-TW': '請直接出示參考照片給設計師，確認耳周推高幅度與鬢角長度。',
+      },
+      topLength: {
+        en: 'Match the reference photo crown-to-front ratio adapted to your natural density.',
+        'zh-TW': '依參考圖的頭頂與前額比例修剪，並配合你本身的髮量調整層次。',
+      },
+      fringeStyle: {
+        en: 'Check whether your natural hairline and cowlick support the reference fringe.',
+        'zh-TW': '剪之前請先與設計師確認髮際線與髮流旋渦是否適合該瀏海方向。',
+      },
+      permAdvice: {
+        en: 'Ask whether a light down perm or root perm is needed to replicate the reference shape.',
+        'zh-TW': '詢問設計師是否需搭配局部壓貼燙或微捲燙，才能還原參考圖弧度。',
+      },
+      products: {
+        en: 'Ask your barber which matte clay or light cream fits your hair texture.',
+        'zh-TW': '請設計師依你的髮質推薦合適的霧面髮泥或低光澤髮乳。',
+      },
+      maintenanceNote: {
+        en: 'Schedule a follow-up trim in 3–5 weeks to maintain the silhouette.',
+        'zh-TW': '建議 3–5 週回店微調一次，維持整體輪廓線條。',
+      },
+    },
+  };
 }

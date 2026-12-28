@@ -1,21 +1,22 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { getHairstyleById, HAIRSTYLES } from '../shared/hairstyles';
+import { buildReferenceHairstyleSpec, getHairstyleById, HAIRSTYLES } from '../shared/hairstyles';
 import { recommendHairstyles } from '../shared/recommender';
-import type {
-  DailyMinutes,
-  FaceShape,
-  HairConstraints,
-  HairCurl,
-  HairDensity,
-  HairTexture,
-  HealthResponse,
-  Locale,
-  PreviewRequest,
-  PreviewResolution,
-  PreviewResponse,
-  StyleGoal,
-  StylingState,
+import {
+  REFERENCE_HAIRSTYLE_ID,
+  type DailyMinutes,
+  type FaceShape,
+  type HairConstraints,
+  type HairCurl,
+  type HairDensity,
+  type HairTexture,
+  type HealthResponse,
+  type Locale,
+  type PreviewRequest,
+  type PreviewResolution,
+  type PreviewResponse,
+  type StyleGoal,
+  type StylingState,
 } from '../shared/types';
 import { resolveHairProvider, type WorkerEnv } from './providers/registry';
 import {
@@ -65,7 +66,14 @@ app.post('/api/preview', async (c) => {
     return c.json({ error: 'Invalid preview request payload.' }, 400);
   }
 
-  const hairstyle = getHairstyleById(request.hairstyleId);
+  const isReferenceMode = request.hairstyleId === REFERENCE_HAIRSTYLE_ID;
+  if (isReferenceMode && !request.referencePhotoDataUrl) {
+    return c.json({ error: 'Reference photo is required for custom reference mode.' }, 400);
+  }
+
+  const hairstyle = isReferenceMode
+    ? buildReferenceHairstyleSpec(request.constraints)
+    : getHairstyleById(request.hairstyleId);
   if (!hairstyle) {
     return c.json({ error: `Unknown hairstyle id: ${request.hairstyleId}` }, 404);
   }
@@ -113,6 +121,7 @@ app.post('/api/preview', async (c) => {
   try {
     const result = await provider.generatePreview({
       photoDataUrl: request.photoDataUrl,
+      referencePhotoDataUrl: request.referencePhotoDataUrl,
       hairstyle,
       constraints: request.constraints,
       resolution: request.resolution,
@@ -250,17 +259,25 @@ function parseConstraints(raw: unknown): HairConstraints | null {
   };
 }
 
+function isValidPhotoDataUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  if (value.length === 0 || value.length > MAX_PHOTO_DATA_URL_LENGTH) {
+    return false;
+  }
+  return (
+    value.startsWith('data:image/jpeg;base64,') ||
+    value.startsWith('data:image/png;base64,') ||
+    value.startsWith('data:image/webp;base64,') ||
+    value.startsWith('data:image/svg+xml;')
+  );
+}
+
 function parsePreviewRequest(raw: unknown): PreviewRequest | null {
   if (!isRecord(raw)) return null;
-  if (typeof raw.photoDataUrl !== 'string') return null;
-  if (raw.photoDataUrl.length === 0 || raw.photoDataUrl.length > MAX_PHOTO_DATA_URL_LENGTH) {
-    return null;
-  }
+  if (!isValidPhotoDataUrl(raw.photoDataUrl)) return null;
   if (
-    !raw.photoDataUrl.startsWith('data:image/jpeg;base64,') &&
-    !raw.photoDataUrl.startsWith('data:image/png;base64,') &&
-    !raw.photoDataUrl.startsWith('data:image/webp;base64,') &&
-    !raw.photoDataUrl.startsWith('data:image/svg+xml;')
+    raw.referencePhotoDataUrl !== undefined &&
+    !isValidPhotoDataUrl(raw.referencePhotoDataUrl)
   ) {
     return null;
   }
@@ -271,6 +288,7 @@ function parsePreviewRequest(raw: unknown): PreviewRequest | null {
 
   return {
     photoDataUrl: raw.photoDataUrl,
+    referencePhotoDataUrl: raw.referencePhotoDataUrl,
     hairstyleId: raw.hairstyleId,
     constraints,
     resolution: isResolution(raw.resolution) ? raw.resolution : '0.5K',

@@ -1,20 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Globe, Scissors, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
-import { getHairstyleById } from '../shared/hairstyles';
+import { buildReferenceHairstyleSpec, getHairstyleById } from '../shared/hairstyles';
 import { t, UI_COPY } from '../shared/i18n';
 import { recommendHairstyles } from '../shared/recommender';
-import type {
-  HairConstraints,
-  Locale,
-  LocalizedText,
-  PreviewResponse,
-  StylingState,
+import {
+  REFERENCE_HAIRSTYLE_ID,
+  type HairConstraints,
+  type Locale,
+  type LocalizedText,
+  type PreviewResponse,
+  type StylingState,
 } from '../shared/types';
 import { BeforeAfterSlider } from './components/BeforeAfterSlider';
 import { ConstraintForm } from './components/ConstraintForm';
 import { HairColorTintPanel } from './components/HairColorTintPanel';
 import { PhotoUploadCard } from './components/PhotoUploadCard';
 import { RecommendationCard } from './components/RecommendationCard';
+import { ReferencePhotoPanel } from './components/ReferencePhotoPanel';
 import { SalonCardModal } from './components/SalonCardModal';
 import {
   buildClientFallbackPreview,
@@ -56,6 +58,9 @@ export default function App() {
   const [faceAnalysis, setFaceAnalysis] = useState<FaceAnalysisResult | null>(null);
   const [faceDetectNotice, setFaceDetectNotice] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [selectionMode, setSelectionMode] = useState<'presets' | 'reference'>('presets');
+  const [referencePhotoDataUrl, setReferencePhotoDataUrl] = useState<string | null>(null);
+  const [isCompressingReference, setIsCompressingReference] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSalonCardOpen, setIsSalonCardOpen] = useState(false);
 
@@ -133,7 +138,25 @@ export default function App() {
     }
   }
 
+  async function handleReferenceFileSelected(file: File) {
+    setErrorMessage(null);
+    setIsCompressingReference(true);
+    try {
+      const compressed = await compressPhotoLocally(file, 1024);
+      setReferencePhotoDataUrl(compressed);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to process reference image.');
+    } finally {
+      setIsCompressingReference(false);
+    }
+  }
+
   async function runPreview(hairstyleId: string, nextState: StylingState = stylingState) {
+    const isReferenceMode = hairstyleId === REFERENCE_HAIRSTYLE_ID;
+    if (isReferenceMode && !referencePhotoDataUrl) {
+      return;
+    }
+
     setSelectedHairstyleId(hairstyleId);
     setStylingState(nextState);
     setErrorMessage(null);
@@ -147,6 +170,7 @@ export default function App() {
         body: JSON.stringify({
           photoDataUrl: requestPhotoUrl,
           hairstyleId,
+          referencePhotoDataUrl: isReferenceMode ? (referencePhotoDataUrl ?? undefined) : undefined,
           constraints,
           resolution: '0.5K',
           stylingState: nextState,
@@ -175,15 +199,17 @@ export default function App() {
       throw new Error('Unexpected response shape from /api/preview.');
     } catch (err) {
       // Allow bare `npm run dev` (without wrangler dev) to remain interactive
-      const style = getHairstyleById(hairstyleId);
+      const style = isReferenceMode
+        ? buildReferenceHairstyleSpec(constraints)
+        : getHairstyleById(hairstyleId);
       if (style && err instanceof TypeError) {
         setPreviewSourcePhotoUrl(requestPhotoUrl);
-        setPreview(buildClientFallbackPreview(style, nextState, locale));
+        setPreview(buildClientFallbackPreview(style, nextState, locale, isReferenceMode));
         return;
       }
       if (style && import.meta.env.DEV) {
         setPreviewSourcePhotoUrl(requestPhotoUrl);
-        setPreview(buildClientFallbackPreview(style, nextState, locale));
+        setPreview(buildClientFallbackPreview(style, nextState, locale, isReferenceMode));
         return;
       }
       setErrorMessage(err instanceof Error ? err.message : 'Preview request failed.');
@@ -256,19 +282,60 @@ export default function App() {
         </section>
 
         <section className="space-y-4">
-          <h2 className="text-base font-bold">{t(UI_COPY.step3Title, locale)}</h2>
-          <div className="grid gap-4 md:grid-cols-3">
-            {recommendations.map((rec) => (
-              <RecommendationCard
-                key={rec.hairstyle.id}
-                recommendation={rec}
-                locale={locale}
-                isSelected={selectedHairstyleId === rec.hairstyle.id}
-                isLoading={isGenerating}
-                onPreview={(id) => void runPreview(id)}
-              />
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-bold">{t(UI_COPY.step3Title, locale)}</h2>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                aria-pressed={selectionMode === 'presets'}
+                onClick={() => setSelectionMode('presets')}
+                className={`min-h-10 rounded-xl px-3.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-sky-500 ${
+                  selectionMode === 'presets'
+                    ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950'
+                    : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                }`}
+              >
+                {t(UI_COPY.modePresets, locale)}
+              </button>
+              <button
+                type="button"
+                aria-pressed={selectionMode === 'reference'}
+                onClick={() => setSelectionMode('reference')}
+                className={`min-h-10 rounded-xl px-3.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-sky-500 ${
+                  selectionMode === 'reference'
+                    ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950'
+                    : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                }`}
+              >
+                {t(UI_COPY.modeReference, locale)}
+              </button>
+            </div>
           </div>
+
+          {selectionMode === 'presets' ? (
+            <div className="grid gap-4 md:grid-cols-3">
+              {recommendations.map((rec) => (
+                <RecommendationCard
+                  key={rec.hairstyle.id}
+                  recommendation={rec}
+                  locale={locale}
+                  isSelected={selectedHairstyleId === rec.hairstyle.id}
+                  isLoading={isGenerating}
+                  onPreview={(id) => void runPreview(id)}
+                />
+              ))}
+            </div>
+          ) : (
+            <ReferencePhotoPanel
+              referencePhotoDataUrl={referencePhotoDataUrl}
+              locale={locale}
+              isCompressing={isCompressingReference}
+              isGenerating={isGenerating}
+              onReferenceFileSelected={(file) => void handleReferenceFileSelected(file)}
+              onClearReference={() => setReferencePhotoDataUrl(null)}
+              onPreviewReference={() => void runPreview(REFERENCE_HAIRSTYLE_ID)}
+            />
+          )}
         </section>
 
         {errorMessage && (
