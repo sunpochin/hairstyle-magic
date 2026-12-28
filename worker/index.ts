@@ -92,8 +92,11 @@ app.post('/api/preview', async (c) => {
   }
 
   const provider = resolveHairProvider(c.env);
-  const cacheKey = await buildPreviewCacheKey(request, provider.name);
-  const cached = await readCachedPreview(c.env.DB, c.env.TEMP_PHOTOS, cacheKey).catch(() => null);
+  // 零成本模擬預覽直接跳過 D1／R2 快取讀寫與限流，避免未驗證的公開展示請求對免費儲存額度造成寫入放大
+  const cacheKey = !provider.isMock ? await buildPreviewCacheKey(request, provider.name) : null;
+  const cached = cacheKey
+    ? await readCachedPreview(c.env.DB, c.env.TEMP_PHOTOS, cacheKey).catch(() => null)
+    : null;
   if (cached) {
     const cachedBody: PreviewResponse = {
       provider: cached.providerName,
@@ -130,13 +133,15 @@ app.post('/api/preview', async (c) => {
       locale: request.locale,
     });
 
-    await writeCachedPreview(c.env.DB, c.env.TEMP_PHOTOS, {
-      cacheKey,
-      hairstyleId: hairstyle.id,
-      providerName: result.provider,
-      imageDataUrl: result.imageDataUrl,
-      salonCard: result.salonCard,
-    }).catch(() => false);
+    if (!provider.isMock && cacheKey) {
+      await writeCachedPreview(c.env.DB, c.env.TEMP_PHOTOS, {
+        cacheKey,
+        hairstyleId: hairstyle.id,
+        providerName: result.provider,
+        imageDataUrl: result.imageDataUrl,
+        salonCard: result.salonCard,
+      }).catch(() => false);
+    }
 
     const body: PreviewResponse = {
       provider: result.provider,

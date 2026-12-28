@@ -199,24 +199,34 @@ describe('preview deduplication cache', () => {
     expect(expired).toBeNull();
   });
 
-  it('does not exhaust daily quota when running in zero-cost mock mode even with DB bound', async () => {
-    let usageQueries = 0;
+  it('skips D1 quota and D1/R2 cache reads/writes when running in zero-cost mock mode', async () => {
+    let prepareCalls = 0;
+    let r2Calls = 0;
     const dbWithSpy: PreviewCacheDatabase = {
-      prepare(query: string) {
+      prepare() {
+        prepareCalls += 1;
         return {
           bind() {
             return {
               async first<T = Record<string, unknown>>(): Promise<T | null> {
-                if (query.includes('daily_usage')) usageQueries += 1;
                 return null;
               },
               async run(): Promise<unknown> {
-                if (query.includes('daily_usage')) usageQueries += 1;
                 return { success: true };
               },
             };
           },
         };
+      },
+    };
+    const r2WithSpy: PreviewCacheBucket = {
+      async get() {
+        r2Calls += 1;
+        return null;
+      },
+      async put() {
+        r2Calls += 1;
+        return null;
       },
     };
 
@@ -227,9 +237,12 @@ describe('preview deduplication cache', () => {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ ...SAMPLE_REQUEST, stylingState: 'natural' }),
       },
-      { DB: dbWithSpy, DAILY_FREE_PREVIEWS: '1', HAIR_PROVIDER: 'mock' },
+      { DB: dbWithSpy, TEMP_PHOTOS: r2WithSpy, DAILY_FREE_PREVIEWS: '1', HAIR_PROVIDER: 'mock' },
     );
     expect(res.status).toBe(200);
-    expect(usageQueries).toBe(0);
+    const body = await res.json<{ cacheHit?: boolean }>();
+    expect(body.cacheHit).toBe(false);
+    expect(prepareCalls).toBe(0);
+    expect(r2Calls).toBe(0);
   });
 });
