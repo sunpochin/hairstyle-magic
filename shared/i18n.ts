@@ -97,6 +97,18 @@ export const UI_COPY = {
     en: 'Rendered 100% on your device Canvas · $0 API cost',
     'zh-TW': '100% 裝置端 Canvas 合成 · API 成本 0 元',
   },
+  identityChecking: {
+    en: 'Verifying facial identity locally…',
+    'zh-TW': '正在本地比對五官一致性…',
+  },
+  identitySkippedMock: {
+    en: 'Mock preview — anti-cheat face check skipped',
+    'zh-TW': '模擬預覽模式 — 略過五官防漂移檢查',
+  },
+  identityLabel: {
+    en: 'Anti-cheat face check',
+    'zh-TW': '五官誠實度檢查',
+  },
   step2Title: {
     en: '2. Tell the honest hair constraints',
     'zh-TW': '2. 誠實勾選你的髮質與整理習慣',

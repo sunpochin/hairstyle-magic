@@ -24,6 +24,11 @@ export interface HairConstraints {
 export type StyleTier = 'safe' | 'balanced' | 'bold';
 export type PreviewResolution = '0.5K' | '1K';
 export type StylingState = 'natural' | 'everyday' | 'styled';
+export type ClientIdentityStatus =
+  | 'aligned'
+  | 'slight_drift'
+  | 'significant_drift'
+  | 'unavailable';
 
 export interface SalonInstructions {
   readonly sidesSpec: LocalizedText;

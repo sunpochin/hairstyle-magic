@@ -13,7 +13,7 @@ Summary of core architectural choices and rejected alternatives for maintainers 
 - **Client-Side Photo Compression**:
   - *Why*: Keeps Worker CPU time well below the 10 ms free-tier ceiling and reduces upload latency.
 - **Lazy Browser-Only MediaPipe `FaceLandmarker` & `ImageSegmenter`**:
-  - *Why*: `@mediapipe/tasks-vision` is loaded dynamically via `import()` only on opt-in click, keeping initial bundle size tiny and keeping face geometry ratios (`src/lib/faceGeometry.ts`) and pixel tint blending (`src/lib/hairTint.ts`) pure for fast Node unit tests. Mask results (`ImageSegmenterResult.close()`) are freed immediately after copying the `Float32Array` mask.
+  - *Why*: `@mediapipe/tasks-vision` is loaded dynamically via `import()` only on opt-in click or after real AI preview generation, keeping initial bundle size tiny and keeping face geometry ratios (`src/lib/faceGeometry.ts`), anti-cheat landmark drift checks (`src/lib/identityCheck.ts`), and pixel tint blending (`src/lib/hairTint.ts`) pure for fast Node unit tests. Zero biometric vectors are ever transmitted to the Worker. Mask results (`ImageSegmenterResult.close()`) are freed immediately after copying the `Float32Array` mask.
 - **D1 Over KV for Rate Limits**:
   - *Why*: D1 free tier allows 100k writes/day vs. KV free tier's 1k writes/day.
 - **Accessible Native Controls**:

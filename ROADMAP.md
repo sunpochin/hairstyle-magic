@@ -16,7 +16,7 @@ Hairstyle Magic evolves in three practical phases. Everything marked **Open** is
 
 ## Phase 2 — Anti-Cheat Verification & Community Providers
 
-- [ ] **Open**: Client-side Before/After landmark similarity check (flag face drift)
+- [x] Client-side Before/After landmark similarity check (flag face drift, `#4`)
 - [ ] **Open**: Reference-photo upload mode ("Try this haircut on me")
 - [ ] **Open**: Additional `HairProvider` plugins (`HairFastGAN`, `FLUX.1 Kontext`, `Stable-Hair`)
 - [ ] **Open**: Cloudflare Turnstile verification + D1 preview cache wiring
