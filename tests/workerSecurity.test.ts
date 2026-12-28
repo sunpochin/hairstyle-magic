@@ -155,11 +155,16 @@ describe('preview deduplication cache', () => {
       'gemini',
     );
     const keyDifferentProvider = await buildPreviewCacheKey(SAMPLE_REQUEST, 'mock');
+    const keyWithReference = await buildPreviewCacheKey(
+      { ...SAMPLE_REQUEST, referencePhotoDataUrl: 'data:image/png;base64,REFCUT' },
+      'gemini',
+    );
 
     expect(keyA).toBe(keyB);
     expect(keyA).toHaveLength(64);
     expect(keyDifferentState).not.toBe(keyA);
     expect(keyDifferentProvider).not.toBe(keyA);
+    expect(keyWithReference).not.toBe(keyA);
   });
 
   it('writes and reads deduplicated previews using D1 + R2 mocks and expires stale entries', async () => {

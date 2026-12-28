@@ -98,4 +98,62 @@ describe('Worker API', () => {
     );
     expect(res.status).toBe(404);
   });
+
+  it('supports reference photo upload mode and rejects missing reference photo with 400', async () => {
+    const missingRefRes = await app.request(
+      '/api/preview',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          photoDataUrl: SAMPLE_PHOTO,
+          hairstyleId: 'custom-reference',
+          constraints: {
+            faceShape: 'oval',
+            texture: 'medium',
+            density: 'medium',
+            curl: 'straight',
+            dailyMinutes: 3,
+            goal: 'safe',
+          },
+          resolution: '0.5K',
+          stylingState: 'everyday',
+          locale: 'en',
+        }),
+      },
+      {},
+    );
+    expect(missingRefRes.status).toBe(400);
+
+    const okRefRes = await app.request(
+      '/api/preview',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          photoDataUrl: SAMPLE_PHOTO,
+          referencePhotoDataUrl: SAMPLE_PHOTO,
+          hairstyleId: 'custom-reference',
+          constraints: {
+            faceShape: 'oval',
+            texture: 'medium',
+            density: 'medium',
+            curl: 'straight',
+            dailyMinutes: 3,
+            goal: 'safe',
+          },
+          resolution: '0.5K',
+          stylingState: 'everyday',
+          locale: 'en',
+        }),
+      },
+      {},
+    );
+    expect(okRefRes.status).toBe(200);
+    const body = await okRefRes.json<{
+      salonCard: { hairstyleId: string; generatedBy: string };
+    }>();
+    expect(body.salonCard.hairstyleId).toBe('custom-reference');
+    expect(body.salonCard.generatedBy).toBe('reference-photo');
+  });
 });

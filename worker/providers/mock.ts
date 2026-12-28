@@ -33,6 +33,7 @@ export class MockHairProvider implements HairProvider {
     const title = escapeXml(input.hairstyle.name[input.locale]);
     const state = escapeXml(stateLabel(input.stylingState));
     const res = escapeXml(input.resolution);
+    const badgeLabel = input.referencePhotoDataUrl ? `REFERENCE CUT · ${res}` : `MOCK PREVIEW · ${res}`;
 
     // Build a clean preview overlay SVG so the before/after slider works visually
     // with zero external network calls or binary image processing on Workers CPU.
@@ -54,8 +55,8 @@ export class MockHairProvider implements HairProvider {
   <circle cx="365" cy="325" r="9" fill="#e2e8f0"/>
   <path d="M282 385c18 14 58 14 76 0" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round" fill="none"/>
   <path d="M175 610c22-96 86-138 145-138s123 42 145 138" fill="#1e293b" stroke="#475569" stroke-width="4"/>
-  <rect x="44" y="44" width="196" height="36" rx="18" fill="#0ea5e9" opacity="0.2" stroke="#38bdf8"/>
-  <text x="142" y="67" text-anchor="middle" fill="#bae6fd" font-family="system-ui,sans-serif" font-size="14" font-weight="700">MOCK PREVIEW · ${res}</text>
+  <rect x="44" y="44" width="220" height="36" rx="18" fill="#0ea5e9" opacity="0.2" stroke="#38bdf8"/>
+  <text x="154" y="67" text-anchor="middle" fill="#bae6fd" font-family="system-ui,sans-serif" font-size="14" font-weight="700">${badgeLabel}</text>
   <rect x="44" y="638" width="552" height="118" rx="20" fill="#0f172a" opacity="0.88" stroke="#334155"/>
   <text x="320" y="684" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="28" font-weight="700">${title}</text>
   <text x="320" y="718" text-anchor="middle" fill="#38bdf8" font-family="system-ui,sans-serif" font-size="15" font-weight="600">${state}</text>
@@ -87,6 +88,6 @@ export function buildStaticSalonCard(input: ProviderPreviewInput): SalonCard {
     instructions: input.hairstyle.salon,
     tailoredWarnings: warnings,
     estimatedDailyMinutes: input.hairstyle.minDailyMinutes,
-    generatedBy: 'catalog',
+    generatedBy: input.referencePhotoDataUrl ? 'reference-photo' : 'catalog',
   };
 }

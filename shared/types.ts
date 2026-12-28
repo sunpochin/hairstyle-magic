@@ -73,9 +73,12 @@ export interface SalonCard {
   readonly generatedBy: string;
 }
 
+export const REFERENCE_HAIRSTYLE_ID = 'custom-reference';
+
 export interface PreviewRequest {
   readonly photoDataUrl: string;
   readonly hairstyleId: string;
+  readonly referencePhotoDataUrl?: string;
   readonly constraints: HairConstraints;
   readonly resolution: PreviewResolution;
   readonly stylingState: StylingState;

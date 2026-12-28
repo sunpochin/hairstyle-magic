@@ -77,9 +77,13 @@ export function buildClientFallbackPreview(
   hairstyle: HairstyleSpec,
   stylingState: StylingState,
   locale: Locale,
+  isReferenceMode = false,
 ): PreviewResponse {
   const label = escapeXml(hairstyle.name[locale]);
   const state = escapeXml(stylingState.toUpperCase());
+  const badgeText = isReferenceMode
+    ? 'REFERENCE UI DEMO · NO WORKER'
+    : 'LOCAL UI DEMO · NO WORKER';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 800" width="640" height="800">
   <rect width="640" height="800" fill="#0f172a"/>
   <circle cx="320" cy="310" r="145" fill="#334155" opacity="0.55"/>
@@ -88,8 +92,8 @@ export function buildClientFallbackPreview(
   <circle cx="365" cy="325" r="9" fill="#f8fafc"/>
   <path d="M282 385c18 14 58 14 76 0" stroke="#f8fafc" stroke-width="5" stroke-linecap="round" fill="none"/>
   <path d="M175 610c22-96 86-138 145-138s123 42 145 138" fill="#1e293b" stroke="#475569" stroke-width="4"/>
-  <rect x="44" y="44" width="236" height="36" rx="18" fill="#f59e0b" opacity="0.2" stroke="#fbbf24"/>
-  <text x="162" y="67" text-anchor="middle" fill="#fde68a" font-family="system-ui,sans-serif" font-size="13" font-weight="700">LOCAL UI DEMO · NO WORKER</text>
+  <rect x="44" y="44" width="252" height="36" rx="18" fill="#f59e0b" opacity="0.2" stroke="#fbbf24"/>
+  <text x="170" y="67" text-anchor="middle" fill="#fde68a" font-family="system-ui,sans-serif" font-size="13" font-weight="700">${badgeText}</text>
   <rect x="44" y="646" width="552" height="110" rx="20" fill="#020617" opacity="0.88" stroke="#334155"/>
   <text x="320" y="692" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="27" font-weight="700">${label}</text>
   <text x="320" y="726" text-anchor="middle" fill="#38bdf8" font-family="system-ui,sans-serif" font-size="15" font-weight="600">${state} · Run npm run dev:full for Worker API</text>
@@ -110,7 +114,7 @@ export function buildClientFallbackPreview(
       instructions: hairstyle.salon,
       tailoredWarnings: hairstyle.sideVolumeWarning ? [hairstyle.sideVolumeWarning] : [],
       estimatedDailyMinutes: hairstyle.minDailyMinutes,
-      generatedBy: 'catalog',
+      generatedBy: isReferenceMode ? 'reference-photo' : 'catalog',
     },
   };
 }

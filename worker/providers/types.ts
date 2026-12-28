@@ -9,6 +9,7 @@ import type {
 
 export interface ProviderPreviewInput {
   readonly photoDataUrl: string;
+  readonly referencePhotoDataUrl?: string;
   readonly hairstyle: HairstyleSpec;
   readonly constraints: HairConstraints;
   readonly resolution: PreviewResolution;

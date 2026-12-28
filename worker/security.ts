@@ -186,6 +186,7 @@ export async function buildPreviewCacheKey(
       goal: request.constraints.goal,
     },
     photoDataUrl: request.photoDataUrl,
+    referencePhotoDataUrl: request.referencePhotoDataUrl ?? '',
   });
   return sha256Hex(canonical);
 }

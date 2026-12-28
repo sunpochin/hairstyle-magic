@@ -120,8 +120,44 @@ export const UI_COPY = {
   minutesLabel: { en: 'Daily styling patience', 'zh-TW': '每天願意整理時間' },
   goalLabel: { en: 'Change comfort level', 'zh-TW': '想改變的幅度' },
   step3Title: {
-    en: '3. Top 3 honest matches',
-    'zh-TW': '3. 最符合你條件的 3 款推薦',
+    en: '3. Choose a cut or try a reference photo',
+    'zh-TW': '3. 挑選推薦髮型或上傳參考圖試剪',
+  },
+  modePresets: {
+    en: 'Top 3 Honest Matches',
+    'zh-TW': '條件推薦前 3 名',
+  },
+  modeReference: {
+    en: 'Reference Photo (Try this cut on me)',
+    'zh-TW': '參考髮型圖試剪（把這顆頭套到我頭上）',
+  },
+  referenceTitle: {
+    en: 'Upload a haircut reference photo',
+    'zh-TW': '上傳你想嘗試的參考髮型照片',
+  },
+  referenceHint: {
+    en: 'Compressed locally in your browser. AI transfers ONLY the hair silhouette onto your photo while keeping your exact face.',
+    'zh-TW': '照片會在瀏覽器本地壓縮。AI 只會轉移參考圖的髮型輪廓與層次，完全保留你原本的五官。',
+  },
+  referenceUploadButton: {
+    en: 'Choose reference haircut',
+    'zh-TW': '選擇參考髮型圖',
+  },
+  referenceClearButton: {
+    en: 'Remove',
+    'zh-TW': '移除圖片',
+  },
+  referencePreviewCta: {
+    en: 'Try this haircut on me',
+    'zh-TW': '套用這款參考髮型預覽',
+  },
+  referenceAlt: {
+    en: 'Uploaded reference haircut',
+    'zh-TW': '已上傳的參考髮型圖',
+  },
+  referenceRealisticNote: {
+    en: 'Honest reality check: reference models often have studio lighting and blow-dried volume — toggle Air-dried vs. Everyday after previewing.',
+    'zh-TW': '誠實提醒：參考圖常有攝影棚打光與造型吹整，生圖後可切換「剛吹乾未抓」對照真實日常狀態。',
   },
   previewCta: {
     en: 'Preview this cut',

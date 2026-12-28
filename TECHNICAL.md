@@ -18,5 +18,7 @@ Summary of core architectural choices and rejected alternatives for maintainers 
   - *Why*: D1 free tier allows 100k writes/day vs. KV free tier's 1k writes/day. `worker/security.ts` stores only SHA-256 preview cache metadata and `SalonCard` JSON in D1 (`preview_cache`) while storing generated preview image payloads in R2 (`TEMP_PHOTOS`), keeping raw/generated images out of D1.
 - **Zero-Key Turnstile Verification (`worker/security.ts`)**:
   - *Why*: When `TURNSTILE_SECRET_KEY` is bound, `/api/preview` verifies tokens against Cloudflare `siteverify` before touching quota or paid providers; when unset, local mock development and CI run with zero keys.
+- **Reference Photo Upload Mode (`custom-reference`)**:
+  - *Why*: Users can switch between catalog presets and a compressed reference haircut photo (`referencePhotoDataUrl`). `GeminiHairProvider` sends both images with explicit role separation (Image 1 = identity lock, Image 2 = haircut silhouette transfer) while `buildPreviewCacheKey` includes `referencePhotoDataUrl` so cached previews never collide.
 - **Accessible Native Controls**:
   - *Why*: Before/After comparison uses a native `<input type="range">` overlay and the salon card uses native `<dialog>` for keyboard, touch, and screen-reader support out of the box.

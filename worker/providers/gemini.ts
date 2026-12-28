@@ -50,27 +50,52 @@ export class GeminiHairProvider implements HairProvider {
       throw new Error('Invalid image format. Please upload a JPEG, PNG, or WebP photo.');
     }
 
+    const referenceParsed = input.referencePhotoDataUrl
+      ? parseDataUrl(input.referencePhotoDataUrl)
+      : null;
+    if (input.referencePhotoDataUrl && !referenceParsed) {
+      throw new Error('Invalid reference image format. Please upload a JPEG, PNG, or WebP photo.');
+    }
+
     // Strict anti-cheat prompt: lock identity, skin texture, expression, lighting,
     // and background so the preview never fakes "looking better" via beautification.
-    const prompt = [
+    const promptParts = [
       input.hairstyle.promptTemplate,
       describeStylingState(input.stylingState),
       `Subject hair constraints: ${input.constraints.texture} texture, ${input.constraints.density} density, ${input.constraints.curl} natural curl pattern.`,
       `Target output resolution hint: ${input.resolution}.`,
+      referenceParsed
+        ? 'IMAGE ROLES: Image 1 is the target person whose face and identity must stay 100% unchanged. Image 2 is ONLY the hairstyle reference photo — transfer the haircut silhouette, length, fringe, and layering from Image 2 onto the person in Image 1 without copying Image 2’s face, skin, or background.'
+        : '',
       'CRITICAL IDENTITY LOCK: Modify ONLY the hair. Preserve the exact same face shape, eyes, nose, lips, skin texture, blemishes, age, glasses/accessories, facial expression, lighting, clothing, and background without beautifying or slimming the face.',
-    ].join(' ');
+    ].filter((line) => line.length > 0);
+
+    const contents: (
+      | { inlineData: { mimeType: string; data: string } }
+      | { text: string }
+    )[] = [
+      {
+        inlineData: {
+          mimeType: parsed.mimeType,
+          data: parsed.base64,
+        },
+      },
+    ];
+
+    if (referenceParsed) {
+      contents.push({
+        inlineData: {
+          mimeType: referenceParsed.mimeType,
+          data: referenceParsed.base64,
+        },
+      });
+    }
+
+    contents.push({ text: promptParts.join(' ') });
 
     const response = await this.ai.models.generateContent({
       model: this.imageModel,
-      contents: [
-        {
-          inlineData: {
-            mimeType: parsed.mimeType,
-            data: parsed.base64,
-          },
-        },
-        { text: prompt },
-      ],
+      contents,
     });
 
     const imagePart = extractFirstImagePart(response);
