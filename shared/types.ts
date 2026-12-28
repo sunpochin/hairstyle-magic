@@ -80,6 +80,7 @@ export interface PreviewRequest {
   readonly resolution: PreviewResolution;
   readonly stylingState: StylingState;
   readonly locale: Locale;
+  readonly turnstileToken?: string;
 }
 
 export interface PreviewResponse {
@@ -91,6 +92,7 @@ export interface PreviewResponse {
   readonly stylingState: StylingState;
   readonly salonCard: SalonCard;
   readonly identityCheckStatus: 'skipped_mock' | 'pending_client_check';
+  readonly cacheHit?: boolean;
 }
 
 export interface HealthResponse {
