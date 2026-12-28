@@ -1,6 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Globe, Scissors, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import {
+  ExternalLink,
+  GitPullRequest,
+  Globe,
+  Scissors,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import { buildReferenceHairstyleSpec, getHairstyleById } from '../shared/hairstyles';
+import {
+  CONTRIBUTING_URL,
+  GOOD_FIRST_ISSUES_URL,
+  LICENSE_URL,
+  REPO_URL,
+} from '../shared/contribute';
 import { t, UI_COPY } from '../shared/i18n';
 import { recommendHairstyles } from '../shared/recommender';
 import {
@@ -13,6 +27,7 @@ import {
 } from '../shared/types';
 import { BeforeAfterSlider } from './components/BeforeAfterSlider';
 import { ConstraintForm } from './components/ConstraintForm';
+import { ContributeSection } from './components/ContributeSection';
 import { HairColorTintPanel } from './components/HairColorTintPanel';
 import { PhotoUploadCard } from './components/PhotoUploadCard';
 import { RecommendationCard } from './components/RecommendationCard';
@@ -65,6 +80,11 @@ export default function App() {
   const [isSalonCardOpen, setIsSalonCardOpen] = useState(false);
 
   const recommendations = useMemo(() => recommendHairstyles(constraints), [constraints]);
+
+  // 切換中／英文時同步更新 <html lang>，讓螢幕報讀器使用正確語音
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   useEffect(() => {
     if (!preview || !previewSourcePhotoUrl) {
@@ -220,13 +240,19 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white focus:outline-2 focus:outline-sky-500"
+      >
+        {locale === 'en' ? 'Skip to main content' : '跳到主要內容'}
+      </a>
       <header className="border-b border-slate-200 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-slate-900/85">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-sky-400 dark:bg-sky-500 dark:text-slate-950">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 md:flex-nowrap">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-sky-400 dark:bg-sky-500 dark:text-slate-950">
               <Scissors className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h1 className="text-lg font-bold tracking-tight">Hairstyle Magic</h1>
               <p className="text-xs text-slate-600 dark:text-slate-400">
                 {t(UI_COPY.brandTagline, locale)}
@@ -234,20 +260,49 @@ export default function App() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setLocale((prev) => (prev === 'en' ? 'zh-TW' : 'en'))}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+          <nav
+            aria-label={locale === 'en' ? 'Primary' : '主要導覽'}
+            className="flex flex-wrap items-center gap-2 md:shrink-0"
           >
-            <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{locale === 'en' ? '繁體中文' : 'English'}</span>
-          </button>
+            <a
+              href="#contribute"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-3 text-xs font-semibold text-sky-900 transition hover:bg-sky-100 focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-200 dark:hover:bg-sky-900/60"
+            >
+              <GitPullRequest className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t(UI_COPY.navContribute, locale)}</span>
+            </a>
+
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+            >
+              <span>GitHub</span>
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+
+            <button
+              type="button"
+              onClick={() => setLocale((prev) => (prev === 'en' ? 'zh-TW' : 'en'))}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+            >
+              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{locale === 'en' ? '繁體中文' : 'English'}</span>
+            </button>
+          </nav>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
-          {t(UI_COPY.mockNotice, locale)}
+      <main id="main-content" className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
+          <p className="flex-1">{t(UI_COPY.mockNotice, locale)}</p>
+          <a
+            href="#contribute"
+            className="shrink-0 font-semibold underline underline-offset-4 hover:text-sky-700 focus-visible:outline-2 focus-visible:outline-sky-500 dark:hover:text-sky-100"
+          >
+            {t(UI_COPY.mockNoticeAction, locale)} →
+          </a>
         </div>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
@@ -432,10 +487,46 @@ export default function App() {
             </div>
           </section>
         )}
+
+        <ContributeSection locale={locale} />
       </main>
 
       <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-        {t(UI_COPY.footerContribute, locale)}
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 sm:px-6">
+          <span>{t(UI_COPY.footerContribute, locale)}</span>
+          <a
+            href={REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium underline underline-offset-4 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-sky-500 dark:hover:text-slate-200"
+          >
+            GitHub
+          </a>
+          <a
+            href={GOOD_FIRST_ISSUES_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium underline underline-offset-4 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-sky-500 dark:hover:text-slate-200"
+          >
+            {t(UI_COPY.footerGoodFirstIssues, locale)}
+          </a>
+          <a
+            href={CONTRIBUTING_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium underline underline-offset-4 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-sky-500 dark:hover:text-slate-200"
+          >
+            {t(UI_COPY.footerContributing, locale)}
+          </a>
+          <a
+            href={LICENSE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium underline underline-offset-4 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-sky-500 dark:hover:text-slate-200"
+          >
+            MIT
+          </a>
+        </div>
       </footer>
 
       <SalonCardModal

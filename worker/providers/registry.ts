@@ -1,6 +1,7 @@
 import { GeminiHairProvider } from './gemini';
 import { MockHairProvider } from './mock';
 import type { HairProvider } from './types';
+import type { PreviewCacheBucket, PreviewCacheDatabase } from '../security';
 
 export interface WorkerEnv {
   readonly HAIR_PROVIDER?: string;
@@ -9,8 +10,8 @@ export interface WorkerEnv {
   readonly GEMINI_IMAGE_MODEL?: string;
   readonly TURNSTILE_SECRET_KEY?: string;
   readonly DAILY_FREE_PREVIEWS?: string;
-  readonly DB?: D1Database;
-  readonly TEMP_PHOTOS?: R2Bucket;
+  readonly DB?: D1Database | PreviewCacheDatabase;
+  readonly TEMP_PHOTOS?: R2Bucket | PreviewCacheBucket;
   readonly ASSETS?: Fetcher;
 }
 

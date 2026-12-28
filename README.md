@@ -7,7 +7,7 @@
 
 **Honest, privacy-first AI men's hairstyle preview and barber handoff card (v1 focuses on men's haircuts) — zero face-swapping tricks, zero permanent photo storage, runs on Cloudflare's free edge tier.**
 
-[English](./README.md) · [繁體中文](./README.zh-TW.md)
+**[Live Demo on Cloudflare Workers →](https://hairstyle-magic.sunpochin.workers.dev)** · [English](./README.md) · [繁體中文](./README.zh-TW.md)
 
 > **Scope note:** v1 is intentionally focused on **men's cuts** (8 curated starter presets tailored for real barber handoffs, including East Asian textures & side down-perm advice). Women's and unisex catalogs are on the [roadmap](./ROADMAP.md) and open for community PRs!
 >

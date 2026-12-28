@@ -6,7 +6,7 @@
 
 **誠實、隱私優先的 AI 男生髮型預覽與理髮施工卡（v1 先專注於男生版，內建 8 款實戰髮型與壓貼燙／漸層 mm 數說明）— 不偷修臉、不永久留存人臉照片，直接跑在 Cloudflare 免費邊緣架構上。**
 
-[English](./README.md) · [繁體中文](./README.zh-TW.md)
+**[Cloudflare 線上展示網頁 →](https://hairstyle-magic.sunpochin.workers.dev)** · [English](./README.md) · [繁體中文](./README.zh-TW.md)
 
 > **原創說明**：本 repo 程式碼與髮型資料皆為 100% 原創 MIT 撰寫，未複製任何外部專案原始碼或圖庫。
 
