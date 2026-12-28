@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Globe, Scissors, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Globe, Scissors, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
 import { getHairstyleById } from '../shared/hairstyles';
 import { t, UI_COPY } from '../shared/i18n';
 import { recommendHairstyles } from '../shared/recommender';
@@ -22,6 +22,7 @@ import {
   compressPhotoLocally,
 } from './lib/localPreview';
 import { analyzeFaceLandmarks, type FaceAnalysisResult } from './lib/faceGeometry';
+import { verifyPreviewIdentity, type IdentityDriftReport } from './lib/identityCheck';
 import { detectFaceLandmarksFromDataUrl } from './lib/mediapipe';
 
 const INITIAL_CONSTRAINTS: HairConstraints = {
@@ -46,6 +47,9 @@ export default function App() {
   const [stylingState, setStylingState] = useState<StylingState>('everyday');
   const [selectedHairstyleId, setSelectedHairstyleId] = useState<string | null>(null);
   const [preview, setPreview] = useState<PreviewResponse | null>(null);
+  const [previewSourcePhotoUrl, setPreviewSourcePhotoUrl] = useState<string | null>(null);
+  const [identityReport, setIdentityReport] = useState<IdentityDriftReport | null>(null);
+  const [isCheckingIdentity, setIsCheckingIdentity] = useState(false);
   const [isCompressing, setIsCompressing] = useState(false);
   const [isDetectingFace, setIsDetectingFace] = useState(false);
   const [isSamplePhoto, setIsSamplePhoto] = useState(true);
@@ -56,6 +60,34 @@ export default function App() {
   const [isSalonCardOpen, setIsSalonCardOpen] = useState(false);
 
   const recommendations = useMemo(() => recommendHairstyles(constraints), [constraints]);
+
+  useEffect(() => {
+    if (!preview || !previewSourcePhotoUrl) {
+      setIdentityReport(null);
+      setIsCheckingIdentity(false);
+      return;
+    }
+
+    if (preview.identityCheckStatus !== 'pending_client_check') {
+      setIdentityReport(null);
+      setIsCheckingIdentity(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsCheckingIdentity(true);
+    setIdentityReport(null);
+
+    void verifyPreviewIdentity(previewSourcePhotoUrl, preview.imageDataUrl).then((report) => {
+      if (cancelled) return;
+      setIdentityReport(report);
+      setIsCheckingIdentity(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [preview, previewSourcePhotoUrl]);
 
   async function handleFileSelected(file: File) {
     setErrorMessage(null);
@@ -106,13 +138,14 @@ export default function App() {
     setStylingState(nextState);
     setErrorMessage(null);
     setIsGenerating(true);
+    const requestPhotoUrl = photoDataUrl;
 
     try {
       const response = await fetch('/api/preview', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          photoDataUrl,
+          photoDataUrl: requestPhotoUrl,
           hairstyleId,
           constraints,
           resolution: '0.5K',
@@ -135,6 +168,7 @@ export default function App() {
 
       const data = await response.json();
       if (isPreviewResponse(data)) {
+        setPreviewSourcePhotoUrl(requestPhotoUrl);
         setPreview(data);
         return;
       }
@@ -143,10 +177,12 @@ export default function App() {
       // Allow bare `npm run dev` (without wrangler dev) to remain interactive
       const style = getHairstyleById(hairstyleId);
       if (style && err instanceof TypeError) {
+        setPreviewSourcePhotoUrl(requestPhotoUrl);
         setPreview(buildClientFallbackPreview(style, nextState, locale));
         return;
       }
       if (style && import.meta.env.DEV) {
+        setPreviewSourcePhotoUrl(requestPhotoUrl);
         setPreview(buildClientFallbackPreview(style, nextState, locale));
         return;
       }
@@ -260,7 +296,7 @@ export default function App() {
 
             <div className="grid gap-6 md:grid-cols-2 md:items-start">
               <BeforeAfterSlider
-                beforeSrc={photoDataUrl}
+                beforeSrc={previewSourcePhotoUrl ?? photoDataUrl}
                 afterSrc={preview.imageDataUrl}
                 altBefore={t(UI_COPY.beforeLabel, locale)}
                 altAfter={t(preview.salonCard.hairstyleName, locale)}
@@ -272,6 +308,33 @@ export default function App() {
                   <h3 className="text-lg font-bold">{t(preview.salonCard.hairstyleName, locale)}</h3>
                   <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
                     {t(preview.salonCard.summary, locale)}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+                  <div className="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-100">
+                    {identityReport?.status === 'significant_drift' ? (
+                      <ShieldAlert className="h-4 w-4 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+                    ) : (
+                      <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    )}
+                    <span>{t(UI_COPY.identityLabel, locale)}:</span>
+                    <span className="font-mono text-[11px] uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                      {preview.identityCheckStatus === 'skipped_mock'
+                        ? 'skipped_mock'
+                        : isCheckingIdentity
+                          ? 'checking'
+                          : (identityReport?.status ?? 'unavailable')}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-slate-600 dark:text-slate-300">
+                    {preview.identityCheckStatus === 'skipped_mock'
+                      ? t(UI_COPY.identitySkippedMock, locale)
+                      : isCheckingIdentity
+                        ? t(UI_COPY.identityChecking, locale)
+                        : identityReport
+                          ? t(identityReport.message, locale)
+                          : ''}
                   </p>
                 </div>
 
@@ -326,6 +389,9 @@ function isPreviewResponse(value: unknown): value is PreviewResponse {
     typeof value.hairstyleId === 'string' &&
     'provider' in value &&
     typeof value.provider === 'string' &&
+    'identityCheckStatus' in value &&
+    (value.identityCheckStatus === 'skipped_mock' ||
+      value.identityCheckStatus === 'pending_client_check') &&
     'salonCard' in value &&
     typeof value.salonCard === 'object' &&
     value.salonCard !== null
