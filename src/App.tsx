@@ -1,0 +1,280 @@
+import { useMemo, useState } from 'react';
+import { Globe, Scissors, Sparkles } from 'lucide-react';
+import { getHairstyleById } from '../shared/hairstyles';
+import { t, UI_COPY } from '../shared/i18n';
+import { recommendHairstyles } from '../shared/recommender';
+import type {
+  HairConstraints,
+  Locale,
+  LocalizedText,
+  PreviewResponse,
+  StylingState,
+} from '../shared/types';
+import { BeforeAfterSlider } from './components/BeforeAfterSlider';
+import { ConstraintForm } from './components/ConstraintForm';
+import { PhotoUploadCard } from './components/PhotoUploadCard';
+import { RecommendationCard } from './components/RecommendationCard';
+import { SalonCardModal } from './components/SalonCardModal';
+import {
+  buildClientFallbackPreview,
+  buildSamplePortraitDataUrl,
+  compressPhotoLocally,
+} from './lib/localPreview';
+
+const INITIAL_CONSTRAINTS: HairConstraints = {
+  faceShape: 'oval',
+  texture: 'medium',
+  density: 'medium',
+  curl: 'straight',
+  dailyMinutes: 3,
+  goal: 'safe',
+};
+
+const STYLING_STATES: readonly { value: StylingState; label: LocalizedText }[] = [
+  { value: 'natural', label: UI_COPY.stateNatural },
+  { value: 'everyday', label: UI_COPY.stateEveryday },
+  { value: 'styled', label: UI_COPY.stateStyled },
+];
+
+export default function App() {
+  const [locale, setLocale] = useState<Locale>('en');
+  const [photoDataUrl, setPhotoDataUrl] = useState<string>(() => buildSamplePortraitDataUrl());
+  const [constraints, setConstraints] = useState<HairConstraints>(INITIAL_CONSTRAINTS);
+  const [stylingState, setStylingState] = useState<StylingState>('everyday');
+  const [selectedHairstyleId, setSelectedHairstyleId] = useState<string | null>(null);
+  const [preview, setPreview] = useState<PreviewResponse | null>(null);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSalonCardOpen, setIsSalonCardOpen] = useState(false);
+
+  const recommendations = useMemo(() => recommendHairstyles(constraints), [constraints]);
+
+  async function handleFileSelected(file: File) {
+    setErrorMessage(null);
+    setIsCompressing(true);
+    try {
+      const compressed = await compressPhotoLocally(file, 1024);
+      setPhotoDataUrl(compressed);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to process image.');
+    } finally {
+      setIsCompressing(false);
+    }
+  }
+
+  async function runPreview(hairstyleId: string, nextState: StylingState = stylingState) {
+    setSelectedHairstyleId(hairstyleId);
+    setStylingState(nextState);
+    setErrorMessage(null);
+    setIsGenerating(true);
+
+    try {
+      const response = await fetch('/api/preview', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          photoDataUrl,
+          hairstyleId,
+          constraints,
+          resolution: '0.5K',
+          stylingState: nextState,
+          locale,
+        }),
+      });
+
+      if (!response.ok) {
+        const errPayload = await response.json().catch(() => null);
+        const serverMessage =
+          typeof errPayload === 'object' &&
+          errPayload !== null &&
+          'error' in errPayload &&
+          typeof errPayload.error === 'string'
+            ? errPayload.error
+            : null;
+        throw new Error(serverMessage ?? `Preview API returned HTTP ${response.status}.`);
+      }
+
+      const data = await response.json();
+      if (isPreviewResponse(data)) {
+        setPreview(data);
+        return;
+      }
+      throw new Error('Unexpected response shape from /api/preview.');
+    } catch (err) {
+      // Allow bare `npm run dev` (without wrangler dev) to remain interactive
+      const style = getHairstyleById(hairstyleId);
+      if (style && err instanceof TypeError) {
+        setPreview(buildClientFallbackPreview(style, nextState, locale));
+        return;
+      }
+      if (style && import.meta.env.DEV) {
+        setPreview(buildClientFallbackPreview(style, nextState, locale));
+        return;
+      }
+      setErrorMessage(err instanceof Error ? err.message : 'Preview request failed.');
+    } finally {
+      setIsGenerating(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <header className="border-b border-slate-200 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-slate-900/85">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-sky-400 dark:bg-sky-500 dark:text-slate-950">
+              <Scissors className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold tracking-tight">Hairstyle Magic</h1>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                {t(UI_COPY.brandTagline, locale)}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setLocale((prev) => (prev === 'en' ? 'zh-TW' : 'en'))}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+          >
+            <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{locale === 'en' ? '繁體中文' : 'English'}</span>
+          </button>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
+          {t(UI_COPY.mockNotice, locale)}
+        </div>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+          <h2 className="mb-4 text-base font-bold">{t(UI_COPY.step1Title, locale)}</h2>
+          <PhotoUploadCard
+            photoDataUrl={photoDataUrl}
+            locale={locale}
+            isProcessing={isCompressing}
+            onFileSelected={(file) => void handleFileSelected(file)}
+            onUseSample={() => setPhotoDataUrl(buildSamplePortraitDataUrl())}
+          />
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+          <h2 className="mb-4 text-base font-bold">{t(UI_COPY.step2Title, locale)}</h2>
+          <ConstraintForm value={constraints} locale={locale} onChange={setConstraints} />
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-base font-bold">{t(UI_COPY.step3Title, locale)}</h2>
+          <div className="grid gap-4 md:grid-cols-3">
+            {recommendations.map((rec) => (
+              <RecommendationCard
+                key={rec.hairstyle.id}
+                recommendation={rec}
+                locale={locale}
+                isSelected={selectedHairstyleId === rec.hairstyle.id}
+                isLoading={isGenerating}
+                onPreview={(id) => void runPreview(id)}
+              />
+            ))}
+          </div>
+        </section>
+
+        {errorMessage && (
+          <div
+            role="alert"
+            className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200"
+          >
+            {errorMessage}
+          </div>
+        )}
+
+        {preview && (
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-base font-bold">{t(UI_COPY.step4Title, locale)}</h2>
+              <button
+                type="button"
+                onClick={() => setIsSalonCardOpen(true)}
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-sky-500 px-4 text-sm font-semibold text-sky-700 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-sky-500 dark:text-sky-300 dark:hover:bg-sky-950/50"
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <span>{t(UI_COPY.openSalonCard, locale)}</span>
+              </button>
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-2 md:items-start">
+              <BeforeAfterSlider
+                beforeSrc={photoDataUrl}
+                afterSrc={preview.imageDataUrl}
+                altBefore={t(UI_COPY.beforeLabel, locale)}
+                altAfter={t(preview.salonCard.hairstyleName, locale)}
+                locale={locale}
+              />
+
+              <div className="space-y-4">
+                <div>
+                  <h3 className="text-lg font-bold">{t(preview.salonCard.hairstyleName, locale)}</h3>
+                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                    {t(preview.salonCard.summary, locale)}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {STYLING_STATES.map((item) => (
+                    <button
+                      key={item.value}
+                      type="button"
+                      disabled={isGenerating}
+                      onClick={() => void runPreview(preview.hairstyleId, item.value)}
+                      className={`min-h-10 rounded-xl px-3.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-sky-500 ${
+                        stylingState === item.value
+                          ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950'
+                          : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {t(item.label, locale)}
+                    </button>
+                  ))}
+                </div>
+
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Provider: <code className="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-slate-800">{preview.provider}</code>
+                  {' · '}
+                  Resolution: <code className="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-slate-800">{preview.resolution}</code>
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+
+      <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        {t(UI_COPY.footerContribute, locale)}
+      </footer>
+
+      <SalonCardModal
+        card={isSalonCardOpen ? (preview?.salonCard ?? null) : null}
+        locale={locale}
+        onClose={() => setIsSalonCardOpen(false)}
+      />
+    </div>
+  );
+}
+
+function isPreviewResponse(value: unknown): value is PreviewResponse {
+  if (typeof value !== 'object' || value === null) return false;
+  return (
+    'imageDataUrl' in value &&
+    typeof value.imageDataUrl === 'string' &&
+    'hairstyleId' in value &&
+    typeof value.hairstyleId === 'string' &&
+    'provider' in value &&
+    typeof value.provider === 'string' &&
+    'salonCard' in value &&
+    typeof value.salonCard === 'object' &&
+    value.salonCard !== null
+  );
+}

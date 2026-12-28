@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+}
+
+html {
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Noto Sans TC", "PingFang TC", sans-serif;
+}
+
+/* Native accessible range overlay styled cleanly for WebKit and Firefox */
+input[type="range"].compare-range {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: ew-resize;
+}
+
+input[type="range"].compare-range::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+}
+
+input[type="range"].compare-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 44px;
+  height: 100%;
+  background: transparent;
+  border: 0;
+}
+
+input[type="range"].compare-range::-moz-range-track {
+  height: 100%;
+  background: transparent;
+}
+
+input[type="range"].compare-range::-moz-range-thumb {
+  width: 44px;
+  height: 100%;
+  background: transparent;
+  border: 0;
+}
+
+input[type="range"].compare-range:focus-visible {
+  outline: 3px solid #0ea5e9;
+  outline-offset: -3px;
+}

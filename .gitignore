@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Build & local caches
+dist/
+.wrangler/
+.vite/
+coverage/
+
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+.dev.vars
+!.dev.vars.example
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,31 @@
+name = "hairstyle-magic"
+main = "worker/index.ts"
+compatibility_date = "2026-04-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[vars]
+# Set to "gemini" once GEMINI_API_KEY is configured via `wrangler secret put GEMINI_API_KEY`
+HAIR_PROVIDER = "mock"
+GEMINI_TEXT_MODEL = "gemini-2.5-flash"
+GEMINI_IMAGE_MODEL = "gemini-3.1-flash-image"
+DAILY_FREE_PREVIEWS = "3"
+
+# Optional D1 database for per-IP rate limiting, cached recommendations, and share links.
+# Create with: npx wrangler d1 create hairstyle-magic
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "hairstyle-magic"
+# database_id = "<your-d1-database-id>"
+
+# Optional R2 bucket for temporary photo storage.
+# Configure a 24-hour Object Lifecycle Rule to enforce zero long-term retention.
+# Create with: npx wrangler r2 bucket create hairstyle-magic-temp
+# [[r2_buckets]]
+# binding = "TEMP_PHOTOS"
+# bucket_name = "hairstyle-magic-temp"

@@ -1,0 +1,50 @@
+name: Propose a New Hairstyle
+description: Suggest a haircut preset for the catalog — no coding required!
+labels: ["hairstyles", "good first issue"]
+body:
+  - type: input
+    id: style-name
+    attributes:
+      label: Hairstyle Name (English + optional local name)
+      placeholder: e.g., Textured French Crop / 法式層次短碎
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - mens
+        - womens
+        - unisex
+    validations:
+      required: true
+  - type: input
+    id: best-fit
+    attributes:
+      label: Best face shapes, hair textures & curl patterns
+      placeholder: e.g., oval, square; medium/coarse; straight/wavy
+    validations:
+      required: true
+  - type: dropdown
+    id: daily-minutes
+    attributes:
+      label: Realistic minimum daily styling time
+      options:
+        - "0 min (wash & go)"
+        - "3 min (quick)"
+        - "10 min (full styling)"
+    validations:
+      required: true
+  - type: textarea
+    id: salon-spec
+    attributes:
+      label: What should a user tell their barber/stylist?
+      description: Sides (mm), top length (cm), fringe, perm advice, and products.
+    validations:
+      required: true
+  - type: textarea
+    id: warnings
+    attributes:
+      label: Honest watch-outs / who should skip this cut
+      placeholder: e.g., Flat fine hair collapses without a root perm.

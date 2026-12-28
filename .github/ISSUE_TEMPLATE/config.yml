@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Contributing Guide
+    url: https://github.com/sunpochin/hairstyle-magic/blob/main/CONTRIBUTING.md
+    about: Learn how to run Hairstyle Magic locally with zero API keys and submit a PR.

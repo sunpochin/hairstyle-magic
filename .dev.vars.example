@@ -1,0 +1,16 @@
+# Copy this file to `.dev.vars` for local `wrangler dev` testing.
+# Never commit real API keys.
+
+# Provider mode: "mock" (default, zero cost) or "gemini"
+HAIR_PROVIDER=mock
+
+# Required only when HAIR_PROVIDER=gemini
+# GEMINI_API_KEY=your_google_ai_studio_api_key
+
+# Optional Cloudflare Turnstile secret key to prevent automated API abuse
+# TURNSTILE_SECRET_KEY=your_turnstile_secret_key
+
+# Model overrides (defaults match wrangler.toml)
+GEMINI_TEXT_MODEL=gemini-2.5-flash
+GEMINI_IMAGE_MODEL=gemini-3.1-flash-image
+DAILY_FREE_PREVIEWS=3
