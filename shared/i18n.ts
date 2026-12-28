@@ -14,8 +14,16 @@ export const UI_COPY = {
     'zh-TW': '優先本地處理 · 邊緣暫存 24 小時自動刪除',
   },
   mockNotice: {
-    en: 'Running in zero-cost Mock Mode — configure GEMINI_API_KEY on the Worker for real AI generation.',
-    'zh-TW': '目前為零成本模擬模式（Mock Mode）— 設定 GEMINI_API_KEY 即可啟用真實 AI 生圖。',
+    en: 'Interactive Edge Demo (Mock Mode): Local MediaPipe face-shape detection, hair color tint, honest matching, and barber cards run live at $0. Haircut synthesis uses a placeholder SVG until a community HairProvider or GEMINI_API_KEY is connected.',
+    'zh-TW': '互動展示模式（Mock Mode）：瀏覽器端 MediaPipe 臉型偵測、即時染髮試色、誠實髮型推薦與設計師施工卡皆已可免費體驗；生圖預覽目前顯示模擬示意圖，歡迎社群 PR 串接開源模型或設定 GEMINI_API_KEY。',
+  },
+  mockNoticeAction: {
+    en: 'See what to contribute',
+    'zh-TW': '看看可以貢獻什麼',
+  },
+  navContribute: {
+    en: 'What to contribute',
+    'zh-TW': '參與貢獻',
   },
   step1Title: {
     en: '1. Upload a clear front photo',
@@ -202,8 +210,44 @@ export const UI_COPY = {
   },
   close: { en: 'Close', 'zh-TW': '關閉' },
   matchScore: { en: 'Fit score', 'zh-TW': '契合度' },
+  contributeEyebrow: {
+    en: 'Open Source · MIT',
+    'zh-TW': '開源專案 · MIT 授權',
+  },
+  contributeTitle: {
+    en: 'Open Source Roadmap — What can you contribute?',
+    'zh-TW': '開源共創路線圖 — 你可以來貢獻什麼？',
+  },
+  contributeSubtitle: {
+    en: 'No GPU, Cloudflare account, or paid API key required. Pick a bite-sized track below and test everything locally with npm run check.',
+    'zh-TW': '不需要 GPU、Cloudflare 帳號或付費 API Key。從下方挑選一個具體題目，用 npm run check 即可在本地完整驗證並送出 PR。',
+  },
+  contributeAllIssuesCta: {
+    en: 'Browse good first issues',
+    'zh-TW': '瀏覽新手友善 Issue',
+  },
+  contributeGuideCta: {
+    en: 'Read CONTRIBUTING.md',
+    'zh-TW': '閱讀貢獻指南',
+  },
+  contributeLiveTitle: {
+    en: 'Already live in this demo',
+    'zh-TW': '這個展示網頁目前已可實際體驗的功能',
+  },
+  contributeTracksTitle: {
+    en: 'Open tracks ready for community PRs',
+    'zh-TW': '目前開放社群認領的貢獻方向',
+  },
   footerContribute: {
-    en: 'Open source (MIT) · Add a hairstyle or AI provider via PR',
-    'zh-TW': '開源專案（MIT）· 歡迎提交 PR 新增髮型或 AI 模型',
+    en: 'Open source (MIT) · Built on Cloudflare Workers + MediaPipe',
+    'zh-TW': '開源專案（MIT）· 建置於 Cloudflare Workers + MediaPipe',
+  },
+  footerGoodFirstIssues: {
+    en: 'Good first issues',
+    'zh-TW': '新手友善議題',
+  },
+  footerContributing: {
+    en: 'Contributing guide',
+    'zh-TW': '貢獻指南',
   },
 } as const satisfies Record<string, LocalizedText>;

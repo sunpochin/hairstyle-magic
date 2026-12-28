@@ -16,16 +16,15 @@ GEMINI_TEXT_MODEL = "gemini-2.5-flash"
 GEMINI_IMAGE_MODEL = "gemini-3.1-flash-image"
 DAILY_FREE_PREVIEWS = "3"
 
-# Optional D1 database for per-IP rate limiting, cached recommendations, and share links.
-# Create with: npx wrangler d1 create hairstyle-magic
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "hairstyle-magic"
-# database_id = "<your-d1-database-id>"
+# D1 database for per-IP rate limiting (paid providers) and 24h deduplication cache.
+# Self-hosters: create your own DB with `npx wrangler d1 create hairstyle-magic` and replace database_id.
+[[d1_databases]]
+binding = "DB"
+database_name = "hairstyle-magic"
+database_id = "1c90db15-bfff-4eca-829f-56b32daab3b5"
 
-# Optional R2 bucket for temporary photo storage.
-# Configure a 24-hour Object Lifecycle Rule to enforce zero long-term retention.
-# Create with: npx wrangler r2 bucket create hairstyle-magic-temp
-# [[r2_buckets]]
-# binding = "TEMP_PHOTOS"
-# bucket_name = "hairstyle-magic-temp"
+# R2 bucket for temporary preview objects with a 24-hour Object Lifecycle Rule (`expire-24h`).
+# Self-hosters: create your own bucket with `npx wrangler r2 bucket create hairstyle-magic-temp`.
+[[r2_buckets]]
+binding = "TEMP_PHOTOS"
+bucket_name = "hairstyle-magic-temp"

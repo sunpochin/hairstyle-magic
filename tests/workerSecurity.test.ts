@@ -198,4 +198,38 @@ describe('preview deduplication cache', () => {
     const expired = await readCachedPreview(mockDb, mockR2, cacheKey);
     expect(expired).toBeNull();
   });
+
+  it('does not exhaust daily quota when running in zero-cost mock mode even with DB bound', async () => {
+    let usageQueries = 0;
+    const dbWithSpy: PreviewCacheDatabase = {
+      prepare(query: string) {
+        return {
+          bind() {
+            return {
+              async first<T = Record<string, unknown>>(): Promise<T | null> {
+                if (query.includes('daily_usage')) usageQueries += 1;
+                return null;
+              },
+              async run(): Promise<unknown> {
+                if (query.includes('daily_usage')) usageQueries += 1;
+                return { success: true };
+              },
+            };
+          },
+        };
+      },
+    };
+
+    const res = await app.request(
+      '/api/preview',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...SAMPLE_REQUEST, stylingState: 'natural' }),
+      },
+      { DB: dbWithSpy, DAILY_FREE_PREVIEWS: '1', HAIR_PROVIDER: 'mock' },
+    );
+    expect(res.status).toBe(200);
+    expect(usageQueries).toBe(0);
+  });
 });

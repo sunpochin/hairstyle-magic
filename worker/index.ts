@@ -24,6 +24,7 @@ import {
   readCachedPreview,
   verifyTurnstileToken,
   writeCachedPreview,
+  type PreviewCacheDatabase,
 } from './security';
 
 const MAX_PHOTO_DATA_URL_LENGTH = 2_500_000;
@@ -108,8 +109,8 @@ app.post('/api/preview', async (c) => {
     return c.json(cachedBody);
   }
 
-  // Optional D1 per-IP daily quota check protects paid API budgets against spikes
-  if (c.env.DB) {
+  // 僅針對付費／非模擬 Provider 扣減 D1 每日限流，避免零成本公開展示頁在試玩第 4 次時被誤擋
+  if (!provider.isMock && c.env.DB) {
     const limit = Number.parseInt(c.env.DAILY_FREE_PREVIEWS ?? '3', 10);
     const maxPerDay = Number.isFinite(limit) && limit > 0 ? limit : 3;
     const allowed = await consumeDailyQuota(c.env.DB, clientIp, maxPerDay);
@@ -164,7 +165,7 @@ app.all('*', async (c) => {
 });
 
 async function consumeDailyQuota(
-  db: D1Database,
+  db: PreviewCacheDatabase,
   clientKey: string,
   maxPerDay: number,
 ): Promise<boolean> {

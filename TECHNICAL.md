@@ -22,3 +22,9 @@ Summary of core architectural choices and rejected alternatives for maintainers 
   - *Why*: Users can switch between catalog presets and a compressed reference haircut photo (`referencePhotoDataUrl`). `GeminiHairProvider` sends both images with explicit role separation (Image 1 = identity lock, Image 2 = haircut silhouette transfer) while `buildPreviewCacheKey` includes `referencePhotoDataUrl` so cached previews never collide.
 - **Accessible Native Controls**:
   - *Why*: Before/After comparison uses a native `<input type="range">` overlay and the salon card uses native `<dialog>` for keyboard, touch, and screen-reader support out of the box.
+- **Mock-Mode Quota Bypass (`worker/index.ts`)**:
+  - *Why*: D1 per-IP daily limits (`DAILY_FREE_PREVIEWS`) are enforced only when `!provider.isMock` so visitors on the live Cloudflare demo (`https://hairstyle-magic.sunpochin.workers.dev`) can freely explore all haircuts and styling states at `$0` without hitting a `429` block meant for paid providers, while still exercising the D1+R2 deduplication cache.
+- **On-Page Contributor Showcase (`shared/contribute.ts` & `src/components/ContributeSection.tsx`)**:
+  - *Why*: Keeping an explicit bilingual "What works live vs. Open PR tracks" section (`#contribute`) directly on the product page helps first-time visitors trying the Cloudflare demo immediately discover actionable `good first issue` / `help wanted` tasks without digging through docs.
+- **Cloudflare Edge Deployment (`wrangler.toml`)**:
+  - *Why*: Binds D1 (`hairstyle-magic`, migrated via `migrations/0001_init.sql`) and R2 (`hairstyle-magic-temp` with 24h lifecycle rule `expire-24h`) directly so production edge health, cache deduplication, and zero-retention expiration operate out of the box.
