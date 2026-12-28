@@ -10,7 +10,7 @@ Hairstyle Magic evolves in three practical phases. Everything marked **Open** is
 - [x] Cloudflare Worker (Hono) + pluggable `HairProvider` (`mock` + `gemini`)
 - [x] D1 migration schema for daily quota & cache guardrails
 - [x] CI workflow, Vitest suite, ESLint strict no-`as` rule, and contributor guides
-- [ ] **Open**: Integrate `@mediapipe/tasks-vision` `FaceLandmarker` for auto face-shape detection & pose hints
+- [x] Integrate `@mediapipe/tasks-vision` `FaceLandmarker` for auto face-shape detection & pose hints (`#1`)
 - [ ] **Open**: Integrate `ImageSegmenter` (`selfie_multiclass_256x256.tflite`) for zero-cost live hair color tinting
 - [ ] **Open**: Expand catalog with East Asian women's & curly/coily hairstyles
 

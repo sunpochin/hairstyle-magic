@@ -20,6 +20,8 @@ import {
   buildSamplePortraitDataUrl,
   compressPhotoLocally,
 } from './lib/localPreview';
+import { analyzeFaceLandmarks, type FaceAnalysisResult } from './lib/faceGeometry';
+import { detectFaceLandmarksFromDataUrl } from './lib/mediapipe';
 
 const INITIAL_CONSTRAINTS: HairConstraints = {
   faceShape: 'oval',
@@ -44,6 +46,10 @@ export default function App() {
   const [selectedHairstyleId, setSelectedHairstyleId] = useState<string | null>(null);
   const [preview, setPreview] = useState<PreviewResponse | null>(null);
   const [isCompressing, setIsCompressing] = useState(false);
+  const [isDetectingFace, setIsDetectingFace] = useState(false);
+  const [isSamplePhoto, setIsSamplePhoto] = useState(true);
+  const [faceAnalysis, setFaceAnalysis] = useState<FaceAnalysisResult | null>(null);
+  const [faceDetectNotice, setFaceDetectNotice] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSalonCardOpen, setIsSalonCardOpen] = useState(false);
@@ -56,10 +62,41 @@ export default function App() {
     try {
       const compressed = await compressPhotoLocally(file, 1024);
       setPhotoDataUrl(compressed);
+      setIsSamplePhoto(false);
+      setFaceAnalysis(null);
+      setFaceDetectNotice(null);
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Unable to process image.');
     } finally {
       setIsCompressing(false);
+    }
+  }
+
+  async function handleDetectFace() {
+    if (isSamplePhoto) return;
+    setIsDetectingFace(true);
+    setFaceDetectNotice(null);
+    try {
+      const detected = await detectFaceLandmarksFromDataUrl(photoDataUrl);
+      if (!detected.ok) {
+        setFaceAnalysis(null);
+        setFaceDetectNotice(
+          detected.reason === 'no_face'
+            ? t(UI_COPY.detectNoFace, locale)
+            : t(UI_COPY.detectUnavailable, locale),
+        );
+        return;
+      }
+      const analysis = analyzeFaceLandmarks(detected.landmarks);
+      if (!analysis) {
+        setFaceAnalysis(null);
+        setFaceDetectNotice(t(UI_COPY.detectNoFace, locale));
+        return;
+      }
+      setFaceAnalysis(analysis);
+      setConstraints((prev) => ({ ...prev, faceShape: analysis.faceShape }));
+    } finally {
+      setIsDetectingFace(false);
     }
   }
 
@@ -156,8 +193,18 @@ export default function App() {
             photoDataUrl={photoDataUrl}
             locale={locale}
             isProcessing={isCompressing}
+            isDetectingFace={isDetectingFace}
+            isSamplePhoto={isSamplePhoto}
+            faceAnalysis={faceAnalysis}
+            faceDetectNotice={faceDetectNotice}
             onFileSelected={(file) => void handleFileSelected(file)}
-            onUseSample={() => setPhotoDataUrl(buildSamplePortraitDataUrl())}
+            onUseSample={() => {
+              setPhotoDataUrl(buildSamplePortraitDataUrl());
+              setIsSamplePhoto(true);
+              setFaceAnalysis(null);
+              setFaceDetectNotice(null);
+            }}
+            onDetectFace={() => void handleDetectFace()}
           />
         </section>
 

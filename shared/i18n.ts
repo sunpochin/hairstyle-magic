@@ -33,6 +33,30 @@ export const UI_COPY = {
     en: 'Use sample silhouette',
     'zh-TW': '使用範例頭像體驗',
   },
+  detectFaceButton: {
+    en: 'Auto-detect face shape ($0, local)',
+    'zh-TW': '本地自動偵測臉型（0 元）',
+  },
+  detectingFace: {
+    en: 'Analyzing face shape…',
+    'zh-TW': '正在偵測臉型…',
+  },
+  detectSampleHint: {
+    en: 'Upload a real photo first to run local MediaPipe face-shape detection.',
+    'zh-TW': '請先上傳真人照片，才能在本地跑 MediaPipe 臉型偵測。',
+  },
+  detectNoFace: {
+    en: 'No clear front face detected — adjust lighting or choose manually below.',
+    'zh-TW': '未偵測到清晰正臉，請換一張光線充足的照片或在下方手動選擇。',
+  },
+  detectUnavailable: {
+    en: 'Browser vision model unavailable offline — select face shape manually below.',
+    'zh-TW': '瀏覽器視覺模型暫時無法載入，請直接在下方手動選擇臉型。',
+  },
+  detectedFaceBadge: {
+    en: 'Detected face shape',
+    'zh-TW': '偵測結果',
+  },
   step2Title: {
     en: '2. Tell the honest hair constraints',
     'zh-TW': '2. 誠實勾選你的髮質與整理習慣',
